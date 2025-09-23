@@ -736,7 +736,8 @@ func knockback_2_hit():
 	# Assign Magic Vulns and check for double hits
 	for pc in nearest_4:
 		if pc.has_debuff("magic_vuln"):
-			fail_list.add_fail(str(pc.get_name(), " failed Hallowed Wings (2 stacks of Magic Vuln)"))
+			if not y_knockback:
+				fail_list.add_fail(str(pc.get_name(), " failed Hallowed Wings (2 stacks of Magic Vuln)"))
 		else:
 			pc.add_debuff(MAGIC_VULN_ICON, MAGIC_VULN_DURATION)
 
