@@ -48,6 +48,7 @@ var p4_dd_force_spirit := false
 
 # P4 Crystallize Time
 var p4_ct_selected_debuff := 0  # [random, red/aero, red/ice, blue/eruption, blue/ice, blue,unholy, blue/water]
+var p4_ct_selected_marker := 0  # 0 = random, 1-4 = TC attack marker
 var p4_ct_force_spirit := false
 var p4_ct_hide_bots := false
 
@@ -68,6 +69,10 @@ var waymarks := {
 	"preset_3": {
 		"wm_a": Vector2(40, 0), "wm_b": Vector2(0, 40), "wm_c": Vector2(-40, 0), "wm_d": Vector2(0, -40),
 		"wm_1": Vector2(28.28, -28.28), "wm_2": Vector2(28.28, 28.28), "wm_3": Vector2(-28.28, 28.28), "wm_4": Vector2(-28.28, -28.28),
+	},
+	"preset_tc": {
+		"wm_a": Vector2(23, 0), "wm_b": Vector2(0, 23), "wm_c": Vector2(-23, 0), "wm_d": Vector2(0, -23),
+		"wm_1": Vector2(16.26, 16.26), "wm_2": Vector2(-16.26, 16.26), "wm_3": Vector2(-16.26, -16.26), "wm_4": Vector2(16.26, -16.26),
 	},
 	"current": {}
 }

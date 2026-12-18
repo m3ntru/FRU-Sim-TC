@@ -6,7 +6,7 @@
 extends Node
 
 enum Intercards {NW, NE, SE, SW}
-enum Strat {NA, MUR, MMW}
+enum Strat {NA, MUR, MMW, TC}
 
 # Debuff Icon Scenes
 const AERO_ICON = preload("res://scenes/ui/auras/debuff_icons/p4/aero.tscn")
@@ -70,6 +70,7 @@ const AKH_MORN_DARK_COLOR := Color.DARK_VIOLET
 
 const NA_WE_PRIO := ["h2", "h1", "t2", "t1", "m1", "m2", "r1", "r2"]
 const MMW_WE_PRIO := ["h1", "h2", "t1", "t2", "m1", "m2", "r1", "r2"]
+const TC_WE_PRIO := ["h1", "t1", "t2", "m1", "m2", "r1", "r2", "h2"]
 const MUR_WE_PRIO := ["h1", "r1", "m1", "t1", "t2", "m2", "r2", "h2"]
 const DEBUFF_ASSIGNMENTS := {
 	"r_aero_sw": {AERO_ICON: 14, WYRMCLAW_ICON: 40, RETURN_ICON: 33},
@@ -81,13 +82,12 @@ const DEBUFF_ASSIGNMENTS := {
 	"b_ud": {UNHOLY_DARKNESS_ICON: 17, WYRMFANG_ICON: 40, RETURN_ICON: 33},
 	"b_water": {DARK_WATER_ICON: 12, WYRMFANG_ICON: 40, RETURN_ICON: 33}
 }
-const MMW_DEBUFF_MARK := {
+const MMW_BLUE_MARKERS := {
 	"b_erupt": LockonController.ATTACK_4,
 	"b_ice": LockonController.ATTACK_3,
 	"b_ud": LockonController.ATTACK_1,
 	"b_water": LockonController.ATTACK_2,
 }
-const MMW_DEBUFF_MARK_LIST := ["b_erupt", "b_ice", "b_ud", "b_water"]
 const QUIETUS_DURATION := 31
 # Shift the duplicates to the end so we can line up index with dropdown selection.
 const ASSIGNMENT_INDEX := ["r_aero_sw", "r_ice_w", "b_erupt",
@@ -127,6 +127,8 @@ const ORACLE_POS := {
 }
 
 var party: Dictionary
+var blue_markers: Dictionary
+var soak_party: Dictionary
 var party_ct := {
 	"r_aero_sw": "", "r_aero_se": "",
 	"r_ice_w": "", "r_ice_e": "",
@@ -153,6 +155,7 @@ var puddles_positions: Dictionary
 var strat: Strat
 var aero_plant: bool
 var y_knockback: bool
+var sprinting_ice: PlayableCharacter
 
 func start_sequence(new_party: Dictionary) -> void:
 	assert(new_party != null, "Error. Where the party at?")
@@ -171,7 +174,7 @@ func start_sequence(new_party: Dictionary) -> void:
 		strat = Strat.NA
 	# Apply user settings
 	aero_plant = SavedVariables.save_data["settings"]["p4_ct_aero_plant"]
-	y_knockback = SavedVariables.save_data["settings"]["p4_y_knockback"]
+	y_knockback = strat == Strat.TC or SavedVariables.save_data["settings"]["p4_y_knockback"]
 	
 	instantiate_party(new_party)
 	on_toggle_bots_visible()
@@ -211,18 +214,14 @@ func ct_cast_animation() -> void:
 func assign_debuffs() -> void:
 	# Static debuffs
 	for key in DEBUFF_ASSIGNMENTS:
+		var player = get_char(key)
 		for debuff_icon in DEBUFF_ASSIGNMENTS[key]:
-			var player = get_char(key)
 			if debuff_icon == WYRMCLAW_ICON or debuff_icon == WYRMFANG_ICON:
 				player.add_debuff(debuff_icon, DEBUFF_ASSIGNMENTS[key][debuff_icon]).connect(on_wyrm_debuff_timeout)
 			else:
 				player.add_debuff(debuff_icon, DEBUFF_ASSIGNMENTS[key][debuff_icon])
-			
-			# Mark Attack1-4 for MMW
-			if strat == Strat.MMW and key in MMW_DEBUFF_MARK_LIST:
-				lockon_controller.add_marker(
-					MMW_DEBUFF_MARK[key], player
-				)
+		if key in blue_markers:
+			lockon_controller.add_marker(blue_markers[key], player)
 	# Quietus
 	for i: int in quietus_keys.size():
 		get_char(quietus_keys[i]).add_debuff(QUIETUS_ICON, QUIETUS_DURATION)
@@ -295,6 +294,11 @@ func hg_1_hit():
 ## 18.0
 # Move to post HG 1 positions
 func move_pre_aero():
+	# Meet the dragon slightly earlier so a normal sprint reaches the far stack.
+	if strat == Strat.TC:
+		var ice := get_char("r_ice_e" if nw_tether else "r_ice_w")
+		if !ice.is_player() or Global.spectate_mode:
+			ice.move_to(Vector2(3, 30 if nw_tether else -30))
 	if aero_plant:
 		# Calculate positions of the players getting knocked back relative to the current position of the aero player. 
 		var aero_target: Vector2
@@ -416,6 +420,7 @@ func move_post_hg_2():
 # Unholy Darkness hits.
 # Usurper spawns on E/W.
 func ud_hit():
+	sprinting_ice = null
 	ground_aoe_controller.spawn_circle(v2(get_char("b_ud").global_position),
 		UD_RADIUS, UD_LIFETIME, UD_COLOR, [5, 8, "Unholy Darkness (Group Stack)"])
 	# Move Usurper
@@ -445,9 +450,9 @@ func ew_exa_spawn():
 # Move aeros to dodge hg3
 func move_post_ud():
 	if east_exa:
-		move_party_ct(CTPos.POST_UD_E)
+		move_party_ct_and_soak(CTPos.POST_UD_E)
 	else:
-		move_party_ct(CTPos.POST_UD_W)
+		move_party_ct_and_soak(CTPos.POST_UD_W)
 
 
 ## 26.2
@@ -528,7 +533,7 @@ func move_post_exa_3():
 ## 33.6
 # Move to post Exa4 positions.
 func move_post_exa_4():
-	move_party_ct(CTPos.POST_EXA_4_REF[exaline_spawns])
+	move_party_ct_and_soak(CTPos.POST_EXA_4_REF[exaline_spawns])
 
 
 ## 35.8
@@ -814,7 +819,20 @@ func on_dragon_collision(pos: Vector3, body: PlayableCharacter) -> void:
 	new_puddle.global_position = pos
 	new_puddle.on_puddle_collision.connect(on_puddle_collision)
 	# Store puddle postion for bot movement later
-	puddles_positions[get_ct_key(body)] = v2(pos)
+	var key := get_ct_key(body)
+	puddles_positions[key] = v2(pos)
+	if strat == Strat.TC and key == ("r_ice_e" if nw_tether else "r_ice_w"):
+		if !sprinting_ice and (!body.is_player() or Global.spectate_mode):
+			sprinting_ice = body
+			var stack := CTPos.POST_KB_NW if nw_tether else CTPos.POST_KB_NE
+			body.move_to(stack["b_ud"])
+			var normal_speed := body.move_speed
+			body.move_speed *= 1.25
+			body.anim_tree.set("parameters/Run_Sprint/blend_position", 1.0)
+			await get_tree().create_timer(10.0).timeout
+			if is_instance_valid(body):
+				body.move_speed = normal_speed
+				body.anim_tree.set("parameters/Run_Sprint/blend_position", 0.0)
 
 
 # Returns the ct_key for a give CharacterBody
@@ -826,9 +844,9 @@ func on_puddle_collision(body: PlayableCharacter) -> void:
 	body.remove_debuff("wyrmfang")
 	# Check if we need to move after soaking (SE/SW far soaks)
 	# TODO: May need to add extra movement for safe side SE/SW soaks as well, if puddle drop is off.
-	var ct_key = get_ct_key(body)
-	if CTPos.POST_SOAK_TARGET_REF[exaline_spawns].has(ct_key):
-		get_char(ct_key).move_to(CTPos.POST_SOAK_TARGET_REF[exaline_spawns][ct_key])
+	var route = soak_party.find_key(body.get_role())
+	if CTPos.POST_SOAK_TARGET_REF[exaline_spawns].has(route):
+		body.move_to(CTPos.POST_SOAK_TARGET_REF[exaline_spawns][route])
 
 
 func on_wyrm_debuff_timeout(player_key: String) -> void:
@@ -868,18 +886,20 @@ func na_mur_party_setup() -> void:
 		we_prio = MUR_WE_PRIO
 	elif strat == Strat.MMW:
 		we_prio = MMW_WE_PRIO
+	elif strat == Strat.TC:
+		we_prio = TC_WE_PRIO
 	
 	# Shuffle dps/sup roles
 	var shuffle_list := party.keys()
 	shuffle_list.shuffle()
 	
-	# Handle manual debuff selection from user.
-	if Global.p4_ct_selected_debuff != 0:
-		var player_role_key = get_tree().get_first_node_in_group("player").get_role()
-		# Remove player index and insert at selected key
-		shuffle_list.erase(player_role_key)
-		# For DPS need to convert 1,2,3 index to 3,2,1
-		shuffle_list.insert(Global.p4_ct_selected_debuff - 1, player_role_key)
+	# A requested number with Random debuff rolls one of the four blue slots.
+	var debuff := Global.p4_ct_selected_debuff
+	if strat == Strat.TC and Global.p4_ct_selected_marker > 0 and debuff == 0:
+		debuff = ASSIGNMENT_INDEX.find(MMW_BLUE_MARKERS.keys().pick_random()) + 1
+	if debuff != 0:
+		shuffle_list.erase(Global.player_role_key)
+		shuffle_list.insert(debuff - 1, Global.player_role_key)
 	
 	# Check if red/aero (0, 6) are in prio order, otherwise swap them.
 	if we_prio.find(shuffle_list[0]) > we_prio.find(shuffle_list[6]):
@@ -894,6 +914,31 @@ func na_mur_party_setup() -> void:
 	# Add keys to CT dictionary
 	for i in ASSIGNMENT_INDEX.size():
 		party_ct[ASSIGNMENT_INDEX[i]] = shuffle_list[i]
+	if strat == Strat.MMW:
+		blue_markers = MMW_BLUE_MARKERS
+	elif strat == Strat.TC:
+		blue_markers = roll_tc_markers()
+	# Keep debuff assignments intact. TC follows the existing numbered routes
+	# from the second stack through cleanup: 4 west, 1 east, 3 SW, 2 SE.
+	soak_party = party_ct.duplicate()
+	if strat == Strat.TC:
+		for route in MMW_BLUE_MARKERS:
+			var holder = blue_markers.find_key(MMW_BLUE_MARKERS[route])
+			soak_party[route] = party_ct[holder]
+
+
+func roll_tc_markers() -> Dictionary:
+	var numbers := [LockonController.ATTACK_1, LockonController.ATTACK_2,
+		LockonController.ATTACK_3, LockonController.ATTACK_4]
+	var result := {}
+	var player_key = party_ct.find_key(Global.player_role_key)
+	if Global.p4_ct_selected_marker > 0 and player_key in MMW_BLUE_MARKERS:
+		result[player_key] = numbers.pop_at(Global.p4_ct_selected_marker - 1)
+	numbers.shuffle()
+	for key in MMW_BLUE_MARKERS:
+		if !result.has(key):
+			result[key] = numbers.pop_back()
+	return result
 
 
 # Returns the PlayableCharacter for the assigned key.
@@ -914,15 +959,16 @@ func move_party(party_dict: Dictionary, pos: Dictionary) -> void:
 func move_party_ct(pos: Dictionary) -> void:
 	for key: String in pos:
 		var pc: PlayableCharacter = get_char(key)
-		#if pc.is_player() and !Global.spectate_mode:
-			#continue
+		# Keep the direct sprint through puddle dodge, knockback and HG2 movement.
+		if pc == sprinting_ice:
+			continue
 		pc.move_to(pos[key])
 
 
 # If position dictioary has a key instead of Vector2, move that player to the corresponding soak puddle.
 func move_party_ct_and_soak(pos: Dictionary) -> void:
 	for key: String in pos:
-		var pc: PlayableCharacter = get_char(key)
+		var pc: PlayableCharacter = party[soak_party[key]]
 		if pc.is_player() and !Global.spectate_mode:
 			continue
 		# If we get a string, it should be the key for puddle positions

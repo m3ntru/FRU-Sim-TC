@@ -5,7 +5,15 @@
 
 extends Node
 
-enum Strat {NA, EU, GREY}
+enum Strat {NA, EU, GREY, TC}
+
+# Only the two pairs with randomized east/west assignments need markers.
+const TC_MARKERS := {
+	"f3_sup_ne": LockonController.LINK_1,
+	"f3_sup_nw": LockonController.LINK_2,
+	"f1_dps_se": LockonController.ATTACK_1,
+	"f1_dps_sw": LockonController.ATTACK_2,
+}
 
 # Debuff Icon Scenes
 const STUN_ICON = preload("res://scenes/ui/auras/debuff_icons/common/stun_icon.tscn")
@@ -109,6 +117,8 @@ func start_sequence(new_party: Dictionary) -> void:
 	ground_aoe_controller.preload_aoe(["line", "circle", "donut"])
 	lockon_controller.pre_load([12])
 	instantiate_party(new_party)
+	if selected_strat == Strat.TC:
+		lockon_controller.pre_load(TC_MARKERS.values())
 	on_toggle_bots_visible()
 	hide_bots_button.toggle_bots_visible.connect(on_toggle_bots_visible)
 	ult_relativity_anim.play("ult_relativity")
@@ -145,11 +155,10 @@ func assign_debuffs() -> void:
 	for i: int in ud_keys.size():
 		get_ur_player(ud_keys[i]).add_debuff(UNHOLY_DARKNESS_ICON, (i * 10 + 11))
 	
-	# If GREY strat, swap med fire dps and supp.
-	#if selected_strat == Strat.GREY:
-		#var tmp = party_keys_ur["f2_sup"]
-		#party_keys_ur["f2_sup"] = party_keys_ur["f2_dps"]
-		#party_keys_ur["f2_dps"] = tmp
+	if selected_strat == Strat.TC:
+		for key in TC_MARKERS:
+			var marker := lockon_controller.add_marker(TC_MARKERS[key], get_ur_player(key))
+			marker.position.y = 5.5
 	
 	spawn_hourglasses()
 
@@ -373,7 +382,7 @@ func move_third_bait() -> void:
 			var pc: PlayableCharacter = get_ur_player(hourglass_soakers[key])
 			var pos_key = hourglass_soakers[key]
 			# Need to swap E/W soaker keys if Grey-9
-			if selected_strat == Strat.GREY and pos_key in ["f2_dps", "f2_sup"]:
+			if selected_strat in [Strat.GREY, Strat.TC] and pos_key in ["f2_dps", "f2_sup"]:
 				if pos_key == "f2_dps":
 					pc = get_ur_player("f2_sup")
 					pos_key = "f2_sup_g9"
@@ -389,6 +398,10 @@ func move_third_bait() -> void:
 # Start hourglass line AoE's.
 # Move 3rd baits in.
 func move_final() -> void:
+	# Clear the lineup markers before the rewind and gaze indicators.
+	if selected_strat == Strat.TC:
+		for key in TC_MARKERS:
+			lockon_controller.remove_marker(TC_MARKERS[key], get_ur_player(key))
 	# Start hourglass lasers
 	for hg_key in active_hg_keys:
 		hourglasses[hg_key].fire_laser(valid_targets, hourglass_rotations[hg_key])
@@ -400,7 +413,7 @@ func move_final() -> void:
 func look_out() -> void:
 	for key in party_keys_ur:
 		var pos_key = String(key)
-		if selected_strat == Strat.GREY and pos_key in ["f2_dps", "f2_sup"]:
+		if selected_strat in [Strat.GREY, Strat.TC] and pos_key in ["f2_dps", "f2_sup"]:
 			pos_key = str(pos_key + "_g9")
 		get_ur_player(key).look_at_direction(v3(UltRelativityPcPos.look_direction[pos_key].rotated(deg_to_rad(arena_rotation_deg))))
 
@@ -516,6 +529,13 @@ func instantiate_party(new_party: Dictionary) -> void:
 		hourglass_rotations[key] = randi_range(0, 1)
 
 
+func order_pair(roles: Array, prio: Array) -> void:
+	# Slots 2/3 are west/east. Randomize even when the player forced a debuff.
+	var swap_pair := randi_range(0, 1) == 1 if selected_strat == Strat.TC else prio.find(roles[2]) > prio.find(roles[3])
+	if swap_pair:
+		roles.append(roles.pop_at(2))
+
+
 func party_setup() -> void:
 	var dps_prio: Array
 	var sup_prio: Array
@@ -527,7 +547,7 @@ func party_setup() -> void:
 	elif selected_strat == Strat.EU:
 		dps_prio = eu_dps_prio.duplicate()
 		sup_prio = eu_sup_prio.duplicate()
-	elif selected_strat == Strat.GREY:
+	elif selected_strat in [Strat.GREY, Strat.TC]:
 		dps_prio = grey_dps_prio.duplicate()
 		sup_prio = grey_sup_prio.duplicate()
 	else:
@@ -553,9 +573,7 @@ func party_setup() -> void:
 			supp_key = player_role_key
 	
 	# DPS assignments: 0=f3, 1= f2, 2=f1sw, 3=f1se
-	# Check if 2/3 are in prio order, otherwise swap them.
-	if dps_prio.find(shuffle_list[2]) > dps_prio.find(shuffle_list[3]):
-		shuffle_list.append(shuffle_list.pop_at(2))
+	order_pair(shuffle_list, dps_prio)
 	# Add dps roles to dictionary
 	party_keys_ur["f3_dps"] = shuffle_list[0]
 	party_keys_ur["f2_dps"] = shuffle_list[1]
@@ -572,8 +590,7 @@ func party_setup() -> void:
 		shuffle_list.erase(supp_key)
 		shuffle_list.insert(Global.p3_selected_debuff - 1, supp_key)
 	
-	if sup_prio.find(shuffle_list[2]) > sup_prio.find(shuffle_list[3]):
-		shuffle_list.append(shuffle_list.pop_at(2))
+	order_pair(shuffle_list, sup_prio)
 	party_keys_ur["f1_sup"] = shuffle_list[0]
 	party_keys_ur["f2_sup"] = shuffle_list[1]
 	party_keys_ur["f3_sup_nw"] = shuffle_list[2]
@@ -598,7 +615,7 @@ func move_party(party_dict: Dictionary, pos: Dictionary) -> void:
 func move_party_ur_rotated(pos: Dictionary) -> void:
 	for key: String in party_keys_ur:
 		var pos_key = String(key)
-		if selected_strat == Strat.GREY and key in ["f2_dps", "f2_sup"]:
+		if selected_strat in [Strat.GREY, Strat.TC] and key in ["f2_dps", "f2_sup"]:
 			pos_key = str(pos_key + "_g9")
 		var pc: PlayableCharacter = get_ur_player(key)
 		if pc.is_player() and !Global.spectate_mode:

@@ -36,7 +36,7 @@ func get_active_wm_positions():
 
 
 func set_waymarks(new_waymarks: Dictionary):
-	active_wm_positions = new_waymarks
+	active_wm_positions = new_waymarks.duplicate()
 	if !waymarks.is_empty():
 		update_waymarks()
 

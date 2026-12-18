@@ -1404,7 +1404,7 @@ selected = 0
 fit_to_longest_item = false
 item_count = 2
 popup/item_0/text = "Inverted Triangle"
-popup/item_1/text = "MT Opposite"
+popup/item_1/text = "MT Opposite (TC)"
 popup/item_1/id = 1
 script = ExtResource("33_gepk6")
 

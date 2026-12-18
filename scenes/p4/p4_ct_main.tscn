@@ -659,6 +659,41 @@ theme_override_font_sizes/font_size = 14
 text = "Debuff
 "
 
+[node name="MarkerSelectButton" type="OptionButton" parent="Buttons"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -512.0
+offset_top = 80.0
+offset_right = -364.0
+offset_bottom = 111.0
+grow_horizontal = 0
+tooltip_text = "Choose an attack number to force a blue debuff on reset. Selecting red clears the number."
+focus_mode = 0
+action_mode = 1
+button_mask = 3
+selected = 0
+item_count = 5
+popup/item_0/text = "Random"
+popup/item_1/text = "Attack 1"
+popup/item_1/id = 1
+popup/item_2/text = "Attack 2"
+popup/item_2/id = 2
+popup/item_3/text = "Attack 3"
+popup/item_3/id = 3
+popup/item_4/text = "Attack 4"
+popup/item_4/id = 4
+
+[node name="Label" type="Label" parent="Buttons/MarkerSelectButton"]
+layout_mode = 0
+offset_left = 6.835
+offset_top = -19.0
+offset_right = 130.0
+offset_bottom = 0.0
+theme_override_font_sizes/font_size = 14
+text = "Blue Marker"
+mouse_filter = 2
+
 [node name="SequenceSelectButton" parent="Buttons" instance=ExtResource("32_uhmye")]
 
 [node name="SpectateButton" type="CheckButton" parent="Buttons"]
@@ -743,12 +778,14 @@ action_mode = 1
 button_mask = 3
 selected = 0
 fit_to_longest_item = false
-item_count = 3
+item_count = 4
 popup/item_0/text = "NAUR"
 popup/item_1/text = "MUR"
 popup/item_1/id = 1
 popup/item_2/text = "MMW"
 popup/item_2/id = 2
+popup/item_3/text = "TC"
+popup/item_3/id = 3
 script = ExtResource("35_k1mu3")
 
 [node name="Label" type="Label" parent="Buttons/StratSelectButton"]

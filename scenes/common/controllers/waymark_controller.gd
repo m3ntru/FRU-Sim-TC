@@ -13,7 +13,7 @@ class_name WaymarkController
 @export var arena_waymark_node: Node3D
 
 var wm_scene: Waymarks
-var menu_slot_keys := ["preset_1", "preset_2", "preset_3", "custom_1", "custom_2"]
+var menu_slot_keys := ["preset_1", "preset_2", "preset_3", "custom_1", "custom_2", "preset_tc"]
 
 
 func _ready() -> void:
@@ -48,7 +48,7 @@ func clear_all_wm():
 
 func set_preset_markers(preset_slot: int):
 	# Preset markers from Global
-	if preset_slot < 3:
+	if menu_slot_keys[preset_slot].begins_with("preset_"):
 		wm_scene.set_waymarks(Global.waymarks[menu_slot_keys[preset_slot]])
 	# Custom markers from SavedVariables
 	else:
@@ -58,7 +58,7 @@ func set_preset_markers(preset_slot: int):
 
 
 func save_custom_preset(preset_slot: int):
-	assert(preset_slot > 2, "Error. Tried to save Waymark preset to invalid index.")
+	assert(menu_slot_keys[preset_slot].begins_with("custom_"), "Invalid custom waymark slot.")
 	GameEvents.emit_variable_saved("waymarks", "active", menu_slot_keys[preset_slot])
 	GameEvents.emit_variable_saved("waymarks", menu_slot_keys[preset_slot], wm_scene.get_active_wm_positions())
 	

@@ -18,7 +18,8 @@ class_name LockonController
 enum {PS_CROSS, PS_CIRCLE, PS_SQUARE, PS_TRIANGLE,
 	DEFAM, DIVEBOMB, DOOM, LC_1, LC_2, LC_3, LR_ORB,
 	SPREAD_MARKER, GAZE, STACK_MARKER, CD_COG, SPREAD_MARKER_APOC, 
-	ATTACK_1, ATTACK_2, ATTACK_3, ATTACK_4}
+	ATTACK_1, ATTACK_2, ATTACK_3, ATTACK_4,
+	STOP_1, STOP_2, LINK_1, LINK_2, LINK_3}
 
 var res_paths := {
 	PS_CROSS: "",
@@ -41,6 +42,11 @@ var res_paths := {
 	ATTACK_2: "res://scenes/common/player_characters/lockon/target_markers/tar_2.tscn",
 	ATTACK_3: "res://scenes/common/player_characters/lockon/target_markers/tar_3.tscn",
 	ATTACK_4: "res://scenes/common/player_characters/lockon/target_markers/tar_4.tscn",
+	STOP_1: "res://scenes/common/player_characters/lockon/target_markers/stop_1.tscn",
+	STOP_2: "res://scenes/common/player_characters/lockon/target_markers/stop_2.tscn",
+	LINK_1: "res://scenes/common/player_characters/lockon/target_markers/link_1.tscn",
+	LINK_2: "res://scenes/common/player_characters/lockon/target_markers/link_2.tscn",
+	LINK_3: "res://scenes/common/player_characters/lockon/target_markers/link_3.tscn",
 }
 var meta_ids := {
 	PS_CROSS: 0, PS_CIRCLE: 1, PS_SQUARE: 2, PS_TRIANGLE: 3,
@@ -48,6 +54,7 @@ var meta_ids := {
 	LR_ORB: 10, SPREAD_MARKER: 11, GAZE: 12, STACK_MARKER: 13, CD_COG: 14,
 	SPREAD_MARKER_APOC: 15, 
 	ATTACK_1: 16, ATTACK_2: 17, ATTACK_3: 18, ATTACK_4: 19,
+	STOP_1: 20, STOP_2: 21, LINK_1: 22, LINK_2: 23, LINK_3: 24,
 }
 
 var lockon_node_path := "Lockon"
@@ -65,6 +72,8 @@ func add_marker(lockon_id: int, target: Node3D) -> Node3D:
 	if !loaded_scenes.has(lockon_id):
 		loaded_scenes[lockon_id] = ResourceLoader.load_threaded_get(res_paths[lockon_id])
 	var new_marker: Node3D = loaded_scenes[lockon_id].instantiate()
+	if !new_marker.has_meta("id"):
+		new_marker.set_meta("id", meta_ids[lockon_id])
 	target.get_node(lockon_node_path).add_child(new_marker)
 	return new_marker
 

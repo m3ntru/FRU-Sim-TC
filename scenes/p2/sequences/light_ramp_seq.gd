@@ -5,7 +5,7 @@
 
 extends Node
 
-enum Strat {NA, EU, ELE, MANA, HEXAGRAM}
+enum Strat {NA, EU, ELE, MANA, HEXAGRAM, TC}
 
 # Debuff Icon Scenes
 const CHAINS_LOCKED = preload("res://scenes/ui/auras/debuff_icons/p2/chains_locked.tscn")
@@ -83,6 +83,7 @@ var middle_tower: LRTower
 var n_orb_pattern: bool
 var halo_spread_pattern: bool
 var strat: Strat
+var is_tc: bool
 
 
 func start_sequence(new_party: Dictionary) -> void:
@@ -90,11 +91,14 @@ func start_sequence(new_party: Dictionary) -> void:
 	ground_aoe_controller.preload_aoe(["lr_tower", "circle", "cone"])
 	lockon_controller.pre_load([10, 11])
 	lr_chains_controller.preload_resources()
-	strat = SavedVariables.save_data["settings"]["p2_lr_strat"]
-	if strat is not int or strat >= Strat.size() or strat < 0:
+	var selected_strat = SavedVariables.save_data["settings"]["p2_lr_strat"]
+	if selected_strat is not int or selected_strat >= Strat.size() or selected_strat < 0:
 		push_warning("Invalid strat selected. Defaulting to NA.")
 		GameEvents.emit_variable_saved("settings", "p2_lr_strat", 0)
-		strat = Strat.NA
+		selected_strat = Strat.NA
+	# TC follows Mana for all assignments and movement except the 4/2 adjustment.
+	is_tc = selected_strat == Strat.TC
+	strat = Strat.MANA if is_tc else selected_strat
 	instantiate_party(new_party)
 	light_ramp_anim.play("light_ramp")
 
@@ -586,17 +590,14 @@ func four_four_party_setup() -> void:
 			lr_north_lineup.pop_at(north_index)
 		elif south_index != -1:
 			lr_south_lineup.pop_at(south_index)
-	# Check if we're 4/2, if so we move cw most person to the other group
-	if strat == Strat.HEXAGRAM:
-		if lr_north_lineup.size() > 3:
-			lr_south_lineup.append(lr_north_lineup.pop_back())
-		elif lr_south_lineup.size() > 3:
-			lr_north_lineup.append(lr_south_lineup.pop_back())
-	else:
-		if lr_north_lineup.size() > 3:
-			lr_south_lineup.append(lr_north_lineup.pop_front())
-		elif lr_south_lineup.size() > 3:
-			lr_north_lineup.append(lr_south_lineup.pop_front())
+	# Preserve the chain ring across the s2/n0 boundary when TC moves R2 north.
+	if lr_north_lineup.size() > 3:
+		lr_south_lineup.append(lr_north_lineup.pop_at(-1 if strat == Strat.HEXAGRAM else 0))
+	elif lr_south_lineup.size() > 3:
+		if is_tc:
+			lr_north_lineup.push_front(lr_south_lineup.pop_back())
+		else:
+			lr_north_lineup.append(lr_south_lineup.pop_at(-1 if strat == Strat.HEXAGRAM else 0))
 	# Populate Dictionary
 	lr_party = { 
 		"n0" : lr_north_lineup[0], "n1" : lr_north_lineup[1], "n2" : lr_north_lineup[2],

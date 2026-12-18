@@ -437,12 +437,18 @@ action_mode = 1
 button_mask = 3
 selected = 0
 fit_to_longest_item = false
-item_count = 3
+item_count = 6
 popup/item_0/text = "NAUR (E/W Puddles)"
 popup/item_1/text = "LPDU (N/S Puddles)"
 popup/item_1/id = 1
 popup/item_2/text = "Elemental (E/W)"
 popup/item_2/id = 2
+popup/item_3/text = "Mana (NE/SW)"
+popup/item_3/id = 3
+popup/item_4/text = "Hexgram (MMW)"
+popup/item_4/id = 4
+popup/item_5/text = "TC (NE/SW)"
+popup/item_5/id = 5
 script = ExtResource("26_xr1yx")
 
 [node name="PuddlesSelectButton" type="CheckButton" parent="Buttons"]

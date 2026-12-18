@@ -6,7 +6,7 @@
 extends Node
 
 enum {NONE, SHORT, MED, LONG}  # Water debuff durations.
-enum Strat {NAUR, LPDU, MUR, MANA, HR}
+enum Strat {NAUR, LPDU, MUR, MANA, HR, TC}
 enum Spread {STATIC, PERMA}   # Freepoc, Permaswap
 
 const DARK_WATER_ICON = preload("res://scenes/ui/auras/debuff_icons/p3/dark_water_icon.tscn")
@@ -101,8 +101,7 @@ var t2_nw_bait_pos_close := Vector2(10, -10)
 var t1_swapped := false
 var t2_swapped := false
 var bait_tank_key: String
-var bait_rotation_dict: Dictionary
-var bait_rotation_offset: float
+var bait_rotation_deg: float
 var snap_jump_pos: Vector3
 
 
@@ -123,8 +122,7 @@ func start_sequence(new_party: Dictionary) -> void:
 		# Fix invalid SavedVariables, defaults to Static.
 		GameEvents.emit_variable_saved("settings", "p3_sa_swap", 0)
 		apoc_spread = Spread.STATIC
-	# Hanging Rabbit strat only uses PERMA
-	if strat == Strat.HR:
+	if strat in [Strat.HR, Strat.TC]:
 		apoc_spread = Spread.PERMA
 	instantiate_party(new_party)
 	apoc_anim.play("apoc")
@@ -143,7 +141,7 @@ func cast_refrain():
 func move_to_setup():
 	if strat in [Strat.NAUR, Strat.MUR, Strat.HR]:
 		move_party_sa_static(ApocPos.ROLE_SETUP_NA)
-	elif strat == Strat.MANA:
+	elif strat in [Strat.MANA, Strat.TC]:
 		move_party_sa_static_rotated(ApocPos.ROLE_SETUP_EU, MANA_ROTATION_OFFSET)
 	else:
 		move_party_sa_static(ApocPos.ROLE_SETUP_EU)
@@ -201,7 +199,7 @@ func cast_apoc():
 func move_to_swap_pos():
 	if strat in [Strat.NAUR, Strat.MUR, Strat.HR]:
 		move_party_sa(ApocPos.SWAP_SETUP_NA)
-	elif strat == Strat.MANA:
+	elif strat in [Strat.MANA, Strat.TC]:
 		move_party_sa_rotated(ApocPos.SWAP_SETUP_EU, MANA_ROTATION_OFFSET)
 	else:
 		move_party_sa(ApocPos.SWAP_SETUP_EU)
@@ -227,7 +225,7 @@ func start_lock_cd(duration):
 func move_stack_1():
 	if strat in [Strat.NAUR, Strat.MUR, Strat.HR]:
 		move_party_sa(ApocPos.STACK_1_NA)
-	elif strat == Strat.MANA:
+	elif strat in [Strat.MANA, Strat.TC]:
 		move_party_sa_rotated(ApocPos.STACK_1_EU, MANA_ROTATION_OFFSET)
 	else:
 		move_party_sa(ApocPos.STACK_1_EU)
@@ -263,7 +261,7 @@ func water_hit(duration: int):
 func move_to_spread_pos():
 	if strat in [Strat.NAUR, Strat.MUR, Strat.HR]:
 		move_party_sa(ApocPos.SPREAD_NA)
-	elif strat == Strat.MANA:
+	elif strat in [Strat.MANA, Strat.TC]:
 		move_party_sa_rotated(ApocPos.SPREAD_EU, MANA_ROTATION_OFFSET)
 	else:
 		move_party_sa(ApocPos.SPREAD_EU)
@@ -290,11 +288,19 @@ func pre_move_swaps():
 		move_party_sa_static(ApocPos.SPREAD_NA)
 
 
+# TC safe spots are one step against the lights. Keep TH on D/4/A/1
+# (-90, -45, 0, 45 degrees) and DPS on the opposite B/2/C/3 spot.
+func tc_rotation() -> int:
+	return wrapi(arena_rotation_deg + (-45 if cw_light else 45), -90, 90)
+
+
 ## 28.0
 # Move to Apoc Spread pos (move bots as late as possible).
 func move_apoc_spread():
-	# This works fine for all strats, I'm just being overly cautious.
-	if strat == Strat.MANA:
+	if strat == Strat.TC:
+		var spread := ApocPos.APOC_SPREAD_CW if cw_light else ApocPos.APOC_SPREAD_CCW
+		move_party_sa_rotated(spread, tc_rotation())
+	elif strat == Strat.MANA:
 		var check_cw = "CW" if cw_light else "CCW"
 		var check_map = "MANA_%s_ROTATION_MAP" if strat == Strat.MANA else "%s_ROTATION_MAP"
 		var ROTATION_MAP = get(check_map % check_cw)
@@ -344,7 +350,9 @@ func eruption_hit():
 ## 36.2
 # Move to post eruption pos
 func move_post_erupt():
-	if strat == Strat.MANA:
+	if strat == Strat.TC:
+		move_party_sa_rotated(ApocPos.POST_ERUPTION, tc_rotation())
+	elif strat == Strat.MANA:
 		var check_cw = "CW" if cw_light else "CCW"
 		var check_map = "MANA_%s_ROTATION_MAP" if strat == Strat.MANA else "%s_ROTATION_MAP"
 		var ROTATION_MAP = get(check_map % check_cw)
@@ -370,7 +378,9 @@ func move_post_erupt():
 ## 37.0
 # Move to water stack 2
 func move_stack_2():
-	if cw_light:
+	if strat == Strat.TC:
+		move_party_sa_rotated(ApocPos.STACK_2, tc_rotation())
+	elif cw_light:
 		move_party_sa_rotated(ApocPos.STACK_2, CW_ROTATION_MAP[arena_rotation_deg])
 	else:
 		move_party_sa_rotated(ApocPos.STACK_2, CCW_ROTATION_MAP[arena_rotation_deg])
@@ -406,18 +416,22 @@ func move_t2_short():
 	bait_tank_key = "t2" if !Global.p3_t1_bait else "t1"
 	# Hanging Rabbit strat specifies that the bait tank is t1
 	bait_tank_key = "t1" if strat == Strat.HR else bait_tank_key
-	bait_rotation_dict = T2_ROTATION_CW if cw_light else T2_ROTATION_CCW
-	bait_rotation_offset = 0
+	if strat == Strat.TC:
+		# The base bait vector already points NW, 45 degrees west of north.
+		bait_rotation_deg = tc_rotation() + (0 if cw_light else 90)
+	else:
+		var rotations := T2_ROTATION_CW if cw_light else T2_ROTATION_CCW
+		bait_rotation_deg = rotations[arena_rotation_deg]
 	
 	# T1/D1 is not swap in Hanging Rabbit strat
 	if strat != Strat.HR:
 		# If tank swapped, send them to opposite side.
 		if (!Global.p3_t1_bait and t2_swapped) or (Global.p3_t1_bait and t1_swapped):
-			bait_rotation_offset += 180
+			bait_rotation_deg += 180
 		# If MUR strat, account for T2 starting on East side.
 		if strat == Strat.MUR and !Global.p3_t1_bait:
-			bait_rotation_offset += 180
-	get_char(bait_tank_key).move_to(t2_nw_bait_pos_close.rotated(deg_to_rad(bait_rotation_dict[arena_rotation_deg] + bait_rotation_offset)))
+			bait_rotation_deg += 180
+	get_char(bait_tank_key).move_to(t2_nw_bait_pos_close.rotated(deg_to_rad(bait_rotation_deg)))
 
 
 ## 42.1
@@ -425,12 +439,7 @@ func move_t2_short():
 # Timing here is cheated a bit early to give tank a little more time to get out.
 # In game it should come out to about the same timing with the late snapshot on jump.
 func move_t2_out():
-	#var tank_key = "t2" if !Global.p3_t1_bait else "t1"
-	#var rotation_dict = T2_ROTATION_CW if cw_light else T2_ROTATION_CCW
-	#var rotation_offset := 0
-	#if (!Global.p3_t1_bait and t2_swapped) or (Global.p3_t1_bait and t1_swapped):
-		#rotation_offset = 180
-	get_char(bait_tank_key).move_to(t2_nw_bait_pos.rotated(deg_to_rad(bait_rotation_dict[arena_rotation_deg] + bait_rotation_offset)))
+	get_char(bait_tank_key).move_to(t2_nw_bait_pos.rotated(deg_to_rad(bait_rotation_deg)))
 
 
 ## 43.2
@@ -541,7 +550,7 @@ func party_setup() -> void:
 	var dps_keys: Array # LP1 keys for MUR
 	#var sup_keys: Array # LP2 keys for MUR
 	# Handle strat specific variables.
-	if strat in [Strat.NAUR, Strat.LPDU, Strat.MANA]:
+	if strat in [Strat.NAUR, Strat.LPDU, Strat.MANA, Strat.TC]:
 		party_keys_sa = PARTY_SA_STATIC.duplicate()
 		dps_adjust_prio = DPS_ADJUST_PRIO_NA.duplicate()
 		sup_adjust_prio = SUP_ADJUST_PRIO_NA.duplicate()

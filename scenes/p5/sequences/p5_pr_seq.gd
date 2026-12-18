@@ -29,7 +29,7 @@ const TOWER_POS: = {"s": Vector2(-16.6, 0), "nw": Vector2(8.3, -14.38), "ne": Ve
 @onready var dark_wing_anim: AnimationPlayer = % DarkWingAnim
 @onready var light_wing_effect: Node3D = % LightWingEffect
 @onready var dark_wing_effect: Node3D = % DarkWingEffect
-@onready var pr_strat = SavedVariables.save_data["settings"]["p5_pr_strat"]
+var pr_strat: int
 
 
 var party: Dictionary
@@ -45,9 +45,10 @@ func start_sequence(new_party: Dictionary) -> void :
 	hide_bots_check_button.set_bots_visible()
 	hide_bots_check_button.disabled = true
 
+	pr_strat = SavedVariables.save_data["settings"]["p5_pr_strat"]
 	arena_rotation_deg = 120.0 * randi_range(0, 2)
 	ne_tower = randi() % 2 == 0
-	dark_first = true #randi() % 2 == 0
+	dark_first = randi() % 2 == 0
 
 	p5_pr_anim.play("p5_pr_seq")
 

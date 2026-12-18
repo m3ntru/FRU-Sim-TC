@@ -426,12 +426,14 @@ action_mode = 1
 button_mask = 3
 selected = 0
 fit_to_longest_item = false
-item_count = 3
+item_count = 4
 popup/item_0/text = "NAUR Lineup"
 popup/item_1/text = "LPDU Lineup"
 popup/item_1/id = 1
 popup/item_2/text = "Grey-9 Lineup"
 popup/item_2/id = 2
+popup/item_3/text = "TC Lineup"
+popup/item_3/id = 3
 script = ExtResource("25_wp03d")
 
 [node name="SequenceSelectButton2" parent="Buttons" instance=ExtResource("26_js0i3")]

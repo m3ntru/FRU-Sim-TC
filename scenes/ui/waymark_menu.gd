@@ -111,6 +111,10 @@ func _on_button_slot_3_pressed() -> void:
 	waymark_controller.set_preset_markers(2)
 
 
+func _on_button_tc_pressed() -> void:
+	waymark_controller.set_preset_markers(5)
+
+
 func _on_button_slot_4_pressed() -> void:
 	waymark_controller.set_preset_markers(3)
 
