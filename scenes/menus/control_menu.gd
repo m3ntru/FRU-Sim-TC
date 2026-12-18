@@ -15,8 +15,10 @@ const TC_SETTINGS := {
 	"p3_ur_strat": 3, # TC Lineup
 	"p3_sa_strat": 5, # TC includes Permaswap
 	"p4_dd_strat": 3, # Mana (TC)
+	"p4_dd_am_strat": 1, # 7-1 (T1)
 	"p4_dd_dance_strat": 1, # T1 Solo
 	"p4_ct_strat": 3, # TC
+	"p4_ct_am_strat": 2, # 7-1 (T2)
 	"p4_y_knockback": true,
 	"p5_pr_strat": 1, # MT Opposite (TC)
 }
