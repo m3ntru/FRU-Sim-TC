@@ -174,7 +174,7 @@ func start_sequence(new_party: Dictionary) -> void:
 		strat = Strat.NA
 	# Apply user settings
 	aero_plant = SavedVariables.save_data["settings"]["p4_ct_aero_plant"]
-	y_knockback = strat == Strat.TC or SavedVariables.save_data["settings"]["p4_y_knockback"]
+	y_knockback = SavedVariables.save_data["settings"]["p4_y_knockback"]
 	
 	instantiate_party(new_party)
 	on_toggle_bots_visible()

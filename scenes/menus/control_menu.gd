@@ -10,6 +10,16 @@ extends CanvasLayer
 enum {SPRINT, ARMS, DASH, RESET, MOVE_UI}
 
 const PRESS_KEY_TEXT = "Press Key"
+const TC_SETTINGS := {
+	"p2_lr_strat": 5, # TC (NE/SW)
+	"p3_ur_strat": 3, # TC Lineup
+	"p3_sa_strat": 5, # TC includes Permaswap
+	"p4_dd_strat": 3, # Mana (TC)
+	"p4_dd_dance_strat": 1, # T1 Solo
+	"p4_ct_strat": 3, # TC
+	"p4_y_knockback": true,
+	"p5_pr_strat": 1, # MT Opposite (TC)
+}
 
 @onready var move_ui_key_button: Button = %MoveUIKeyButton
 @onready var sprint_key_button: Button = %SprintKeyButton
@@ -122,6 +132,16 @@ func _on_invert_y_check_button_toggled(toggled_on: bool) -> void:
 
 func _on_back_button_pressed() -> void:
 	self.hide()
+
+
+func _on_tc_set_button_pressed() -> void:
+	SavedVariables.save_data["settings"].merge(TC_SETTINGS, true)
+	SavedVariables.save_data["waymarks"]["active"] = "preset_tc"
+	SavedVariables.set_defaults()
+	SavedVariables.save()
+	# Reload with the saved preset instead of carrying over the previous arena markers.
+	Global.waymarks["current"] = {}
+	get_tree().reload_current_scene()
 
 
 func _on_pt_list_button_pressed() -> void:

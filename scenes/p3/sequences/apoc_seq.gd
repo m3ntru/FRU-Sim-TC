@@ -38,6 +38,7 @@ const CCW_ROTATION_MAP := {0: -135, 45: -90, 90: -45, 135: 0}
 const MANA_CW_ROTATION_MAP := {0: -45, 45: 0, 90: -135, 135: -90}
 const MANA_CCW_ROTATION_MAP := {0: 45, 45: 90, 90: -45, 135: 0}
 const MANA_ROTATION_OFFSET = 22.5
+const TC_SPREAD_SCALE := 1.85
 # Determines where T2 goes for bait (assuming no swap)
 const T2_ROTATION_CW := {0: -45, 45: 0, 90: -135, 135: -90}
 const T2_ROTATION_CCW := {0: -45, 45: 0, 90: 45, 135: 90}
@@ -261,7 +262,13 @@ func water_hit(duration: int):
 func move_to_spread_pos():
 	if strat in [Strat.NAUR, Strat.MUR, Strat.HR]:
 		move_party_sa(ApocPos.SPREAD_NA)
-	elif strat in [Strat.MANA, Strat.TC]:
+	elif strat == Strat.TC:
+		# Extend each Mana route from its own water stack, before rotating the formation.
+		for key in ApocPos.SPREAD_EU:
+			var center: Vector2 = ApocPos.STACK_1_EU[key]
+			var target := center.lerp(ApocPos.SPREAD_EU[key], TC_SPREAD_SCALE)
+			get_char_sa(key).move_to(target.rotated(deg_to_rad(MANA_ROTATION_OFFSET)))
+	elif strat == Strat.MANA:
 		move_party_sa_rotated(ApocPos.SPREAD_EU, MANA_ROTATION_OFFSET)
 	else:
 		move_party_sa(ApocPos.SPREAD_EU)

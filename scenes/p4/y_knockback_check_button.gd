@@ -5,17 +5,9 @@
 
 extends CheckButton
 
-const CrystalTime = preload("res://scenes/p4/sequences/crystal_time_seq.gd")
-
 
 func _ready() -> void:
-	$"../StratSelectButton".item_selected.connect(_on_strat_selected)
-	_on_strat_selected(SavedVariables.save_data["settings"]["p4_ct_strat"])
-
-
-func _on_strat_selected(strat: int) -> void:
-	disabled = strat == CrystalTime.Strat.TC
-	button_pressed = disabled or SavedVariables.save_data["settings"]["p4_y_knockback"]
+	button_pressed = SavedVariables.save_data["settings"]["p4_y_knockback"]
 
 
 func _on_pressed() -> void:

@@ -122,7 +122,7 @@ theme_override_constants/margin_bottom = 24
 [node name="LeftButtonsVBox" type="VBoxContainer" parent="KeybindsMenuContainer/ControlMarginContainer"]
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_constants/separation = 20
+theme_override_constants/separation = 15
 
 [node name="HeaderLabel" type="Label" parent="KeybindsMenuContainer/ControlMarginContainer/LeftButtonsVBox"]
 custom_minimum_size = Vector2(0, 46.865)
@@ -317,9 +317,19 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 6
 
+[node name="TCSetButton" type="Button" parent="KeybindsMenuContainer/ControlMarginContainer/LeftButtonsVBox"]
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 10
+tooltip_text = "Apply TC waymarks and strategies, then restart the current practice."
+focus_mode = 0
+theme_override_fonts/font = ExtResource("4_ai3jg")
+theme_override_font_sizes/font_size = 27
+text = "Use TC PF Set (繁中野團那套)"
+
 [node name="BottomHBoxContainer" type="HBoxContainer" parent="KeybindsMenuContainer/ControlMarginContainer/LeftButtonsVBox"]
 layout_mode = 2
-size_flags_vertical = 10
 theme_override_constants/separation = 95
 
 [node name="PtListButton" type="Button" parent="KeybindsMenuContainer/ControlMarginContainer/LeftButtonsVBox/BottomHBoxContainer"]
@@ -682,6 +692,7 @@ text = "Back"
 [connection signal="drag_ended" from="KeybindsMenuContainer/ControlMarginContainer/LeftButtonsVBox/XSensContainer/XSensHSlider" to="." method="_on_x_sens_h_slider_drag_ended"]
 [connection signal="drag_ended" from="KeybindsMenuContainer/ControlMarginContainer/LeftButtonsVBox/YSensContainer2/YSensHSlider" to="." method="_on_y_sens_h_slider_drag_ended"]
 [connection signal="toggled" from="KeybindsMenuContainer/ControlMarginContainer/LeftButtonsVBox/InvertYContainer/InvertYCheckButton" to="." method="_on_invert_y_check_button_toggled"]
+[connection signal="pressed" from="KeybindsMenuContainer/ControlMarginContainer/LeftButtonsVBox/TCSetButton" to="." method="_on_tc_set_button_pressed"]
 [connection signal="pressed" from="KeybindsMenuContainer/ControlMarginContainer/LeftButtonsVBox/BottomHBoxContainer/PtListButton" to="." method="_on_pt_list_button_pressed"]
 [connection signal="pressed" from="KeybindsMenuContainer/ControlMarginContainer/LeftButtonsVBox/BottomHBoxContainer/BackButton" to="." method="_on_back_button_pressed"]
 [connection signal="pressed" from="KeybindsMenuContainer/PartyOrderMarginContainer/LeftButtonsVBox/PlayerOnTopCheckBox" to="KeybindsMenuContainer/PartyOrderMarginContainer" method="_on_player_on_top_check_box_pressed"]
